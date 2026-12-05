@@ -45,7 +45,7 @@ jobs:
       api_ref: ${{ inputs.api_ref || github.sha }}
       e2e_ref: ${{ inputs.e2e_ref || 'main' }}
       mode: ${{ inputs.mode || 'parallel' }}
-      workers: ${{ github.event_name != 'workflow_dispatch' && 4 || inputs.workers }}
+      workers: ${{ fromJSON(format('{0}', github.event_name != 'workflow_dispatch' && 4 || inputs.workers)) }}
       test: ${{ inputs.test || '' }}
     secrets:
       REPOS_READ_TOKEN: ${{ secrets.REPOS_READ_TOKEN }}
