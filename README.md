@@ -1,1 +1,49 @@
 # connection-e2e-python
+
+FastAPIとPostgreSQLを使ったプロジェクト・タスク管理APIです。
+
+## 開発起動
+
+Python 3.11、Docker（Compose対応）が必要です。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+docker compose up -d --wait
+export DATABASE_URL=postgresql://connection:connection@127.0.0.1:5433/connection
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+- PostgreSQLはサポート中の安定版18.7に固定しています。
+- 初回起動で `app/schema.sql` を適用します。今後のスキーマ変更は移行SQLを追加してください。
+- API仕様: http://127.0.0.1:8000/docs
+- DB接続を含む起動確認: `GET /api/health`
+- 開発用DBの停止: `docker compose down`。データを削除する場合のみ `docker compose down -v`。
+- 認証は実装していません。ローカル開発・E2E用として使用します。
+
+## API
+
+| メソッド | パス | 動作 |
+| --- | --- | --- |
+| GET / POST | `/api/projects` | 一覧 / 作成 |
+| GET / DELETE | `/api/projects/{project_id}` | 取得 / 削除（タスクも削除） |
+| GET / POST | `/api/projects/{project_id}/tasks` | 一覧 / 作成 |
+| PUT / DELETE | `/api/projects/{project_id}/tasks/{task_id}` | 全項目更新 / 削除 |
+
+タスク一覧は `q`、`status=todo/doing/done`、`priority=low/medium/high`、`sort=created/title/priority` に対応します。不正入力は422、存在しないIDは404です。
+
+## E2E
+
+3リポジトリを同じ親ディレクトリに配置して、E2Eリポジトリの共通コマンドを実行します。開発用DBとは別の実行専用DBを自動作成・破棄します。
+
+```bash
+cd ../connection-e2e-test
+python3 -m venv .venv
+source .venv/bin/activate
+python scripts/run.py --mode parallel
+python scripts/run.py --skip-install --mode serial
+python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py::test_create_task
+```
+
+GitHub ActionsはPRの `main` へのマージ時と手動実行で共通E2Eワークフローを呼びます。APIは今回のマージSHA、UI・E2Eは `.github/workflows/e2e.yml` に指定した基準SHAで実行します。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
