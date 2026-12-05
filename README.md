@@ -53,9 +53,9 @@ python scripts/run.py --skip-install --mode serial
 python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py::test_create_task
 ```
 
-GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時と手動実行で共通E2Eワークフローを呼びます。PRでは、APIは変更をマージ先へ仮に取り込んだコミット（`github.sha`）、UI・E2Eは取得時点の最新 `main` で実行します。共通ワークフローも `@main` を使い、固定SHAの更新は不要です。
+GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時、`main` へのpush、手動実行で共通E2Eワークフローを呼びます。`main` pushの検証は、複数リポジトリの取り込み後の組み合わせの不整合を検出するためです。PRでは、APIは変更をマージ先へ仮に取り込んだコミット（`github.sha`）、UI・E2Eは取得時点の最新 `main` で実行します。共通ワークフローも `@main` を使い、固定SHAの更新は不要です。
 
-手動実行で `api_ref` が空欄なら選択ブランチの実行SHA、`ui_ref` が空欄なら最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。結果はPRのChecksで確認でき、失敗時は修正をpushすると再実行されます。GitHub側で `main` の必須チェックを `e2e / e2e`（GitHub Actions）に設定し、マージ先の最新状態での成功を管理者にも要求しています。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
+手動実行で `api_ref` が空欄なら選択ブランチの実行SHA、`ui_ref` が空欄なら最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。`e2e_ref` でrunnerコードを指定でき、既定は `main` です。共通workflow自体は `@main` のままなので、workflowの変更はE2Eリポジトリの変更ブランチで **Verify shared E2E** を手動実行し、`ui_ref` / `api_ref` に対象SHAを指定して検証します。結果はPRのChecksで確認でき、失敗時は修正をpushすると再実行されます。GitHub側で `main` の必須チェックを `e2e / e2e`（GitHub Actions）に設定し、マージ先の最新状態での成功を管理者にも要求しています。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
 
 ## 自動マージ
 
@@ -67,3 +67,5 @@ GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レ�
 
 ローカル・GitHub Actionsとも全50ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
 改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
+
+実行基盤の調査・失敗ケース再実行・期限・成果物の指定は、[E2E運用手順](https://github.com/mergelog/connection-e2e-test/blob/main/README.md)を参照してください。
