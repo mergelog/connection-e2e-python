@@ -48,4 +48,10 @@ python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py:
 
 GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時と手動実行で共通E2Eワークフローを呼びます。PRでは、APIは変更をマージ先へ仮に取り込んだコミット（`github.sha`）、UI・E2Eは取得時点の最新 `main` で実行します。共通ワークフローも `@main` を使い、固定SHAの更新は不要です。
 
-手動実行で `api_ref` が空欄なら選択ブランチの実行SHA、`ui_ref` が空欄なら最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。結果はPRのChecksで確認でき、失敗時は修正をpushすると再実行されます。成功をマージの必須条件にするには、GitHub側のブランチ保護またはRulesetでE2Eのチェックを必須に設定してください。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
+手動実行で `api_ref` が空欄なら選択ブランチの実行SHA、`ui_ref` が空欄なら最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。結果はPRのChecksで確認でき、失敗時は修正をpushすると再実行されます。GitHub側で `main` の必須チェックを `e2e / e2e`（GitHub Actions）に設定し、マージ先の最新状態での成功を管理者にも要求しています。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
+
+## 自動マージ
+
+リポジトリの自動マージを有効にしています。同じリポジトリ内の非Draft PRは `.github/workflows/auto-merge.yml` が自動マージを設定し、必須E2Eの成功後にマージコミットで `main` へ取り込みます。Draftはレビュー準備完了時に設定します。forkからのPRは自動設定の対象外で、メンテナーが確認して手動でマージまたは自動マージを有効化します。
+
+自動マージのworkflowは `pull_request` を使い、PRのコードをcheckoutせず、GitHub CLIで対象のhead SHAを照合して設定します。書き込み権限を持つこのworkflowは同じリポジトリ内のPRだけで実行します。E2Eは読み取り権限の別workflowで実行します。
