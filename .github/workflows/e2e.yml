@@ -1,0 +1,38 @@
+name: Connection E2E
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      ui_ref:
+        description: UI commit SHA (empty uses pinned UI commit)
+        type: string
+        default: ''
+      api_ref:
+        description: API commit SHA (empty uses selected workflow commit)
+        type: string
+        default: ''
+      mode:
+        description: Execution mode
+        type: choice
+        options: [parallel, serial, individual]
+        default: parallel
+      test:
+        description: Individual test node ID, e.g. tests/test_e2e.py::test_create_task
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  e2e:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    uses: mergelog/connection-e2e-test/.github/workflows/e2e.yml@f74a880cf12319f210d15f986861a03dae9d54e2
+    with:
+      ui_ref: ${{ inputs.ui_ref || '2c56075f4a9264e31a759c908976ef505c4153e3' }}
+      api_ref: ${{ inputs.api_ref || github.event.pull_request.merge_commit_sha || github.sha }}
+      e2e_ref: f74a880cf12319f210d15f986861a03dae9d54e2
+      mode: ${{ inputs.mode || 'parallel' }}
+      test: ${{ inputs.test || '' }}
+    secrets:
+      REPOS_READ_TOKEN: ${{ secrets.REPOS_READ_TOKEN }}
