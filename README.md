@@ -47,6 +47,8 @@ cd ../connection-e2e-test
 python3 -m venv .venv
 source .venv/bin/activate
 python scripts/run.py --mode parallel
+python scripts/run.py --skip-install --mode parallel --workers 4
+# 調査用
 python scripts/run.py --skip-install --mode serial
 python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py::test_create_task
 ```
@@ -60,3 +62,8 @@ GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レ�
 リポジトリの自動マージを有効にしています。同じリポジトリ内の非Draft PRは `.github/workflows/auto-merge.yml` が自動マージを設定し、必須E2Eの成功後にマージコミットで `main` へ取り込みます。Draftはレビュー準備完了時に設定します。forkからのPRは自動設定の対象外で、メンテナーが確認して手動でマージまたは自動マージを有効化します。
 
 自動マージのworkflowは `pull_request` を使い、PRのコードをcheckoutせず、GitHub CLIで対象のhead SHAを照合して設定します。書き込み権限を持つこのworkflowは同じリポジトリ内のPRだけで実行します。E2Eは読み取り権限の別workflowで実行します。
+
+## E2Eの並列実行と時間短縮
+
+ローカル・GitHub Actionsとも全50ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
+改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
