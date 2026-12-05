@@ -27,11 +27,16 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 | メソッド | パス | 動作 |
 | --- | --- | --- |
 | GET / POST | `/api/projects` | 一覧 / 作成 |
-| GET / DELETE | `/api/projects/{project_id}` | 取得 / 削除（タスクも削除） |
+| GET / PUT / DELETE | `/api/projects/{project_id}` | 取得 / 名前・説明の更新 / 削除（タスク・コメントも削除） |
 | GET / POST | `/api/projects/{project_id}/tasks` | 一覧 / 作成 |
-| PUT / DELETE | `/api/projects/{project_id}/tasks/{task_id}` | 全項目更新 / 削除 |
+| GET / PUT / DELETE | `/api/projects/{project_id}/tasks/{task_id}` | 詳細取得 / 全項目更新 / 削除（コメントも削除） |
+| GET / POST | `/api/projects/{project_id}/tasks/{task_id}/comments` | コメント一覧 / 作成 |
+| DELETE | `/api/projects/{project_id}/tasks/{task_id}/comments/{comment_id}` | コメント削除 |
 
 タスク一覧は `q`、`status=todo/doing/done`、`priority=low/medium/high`、`sort=created/title/priority` に対応します。不正入力は422、存在しないIDは404です。
+
+コメント本文は空白のみを拒否し、最大1000文字です。コメントは作成順で返し、別プロジェクトのタスクを指定したアクセスは404を返します。
+既存の開発用DBにも、APIの再起動時に `comments` テーブルとインデックスを追加します。
 
 ## E2E
 

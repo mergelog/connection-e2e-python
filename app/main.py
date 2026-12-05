@@ -41,11 +41,25 @@ class TaskInput(BaseModel):
     due_date: date | None = None
 
 
+class CommentInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    body: str = Field(min_length=1, max_length=1000)
+
+
 def project_or_404(db, project_id: UUID):
     project = db.execute("SELECT * FROM projects WHERE id = %s", (project_id,)).fetchone()
     if project is None:
         raise HTTPException(404, "プロジェクトが見つかりません")
     return project
+
+
+def task_or_404(db, project_id: UUID, task_id: UUID):
+    task = db.execute(
+        "SELECT * FROM tasks WHERE project_id=%s AND id=%s", (project_id, task_id)
+    ).fetchone()
+    if task is None:
+        raise HTTPException(404, "タスクが見つかりません")
+    return task
 
 
 @app.get("/api/health")
@@ -82,6 +96,18 @@ def delete_project(project_id: UUID):
         project_or_404(db, project_id)
         db.execute("DELETE FROM projects WHERE id = %s", (project_id,))
     return Response(status_code=204)
+
+
+@app.put("/api/projects/{project_id}")
+def update_project(project_id: UUID, body: ProjectInput):
+    with connect() as db:
+        row = db.execute(
+            "UPDATE projects SET name=%s, description=%s WHERE id=%s RETURNING *",
+            (body.name, body.description, project_id),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(404, "プロジェクトが見つかりません")
+        return row
 
 
 @app.get("/api/projects/{project_id}/tasks")
@@ -146,4 +172,41 @@ def delete_task(project_id: UUID, task_id: UUID):
         ).fetchone()
         if row is None:
             raise HTTPException(404, "タスクが見つかりません")
+    return Response(status_code=204)
+
+
+@app.get("/api/projects/{project_id}/tasks/{task_id}")
+def get_task(project_id: UUID, task_id: UUID):
+    with connect() as db:
+        return task_or_404(db, project_id, task_id)
+
+
+@app.get("/api/projects/{project_id}/tasks/{task_id}/comments")
+def list_comments(project_id: UUID, task_id: UUID):
+    with connect() as db:
+        task_or_404(db, project_id, task_id)
+        return db.execute(
+            "SELECT * FROM comments WHERE task_id=%s ORDER BY created_at, id", (task_id,)
+        ).fetchall()
+
+
+@app.post("/api/projects/{project_id}/tasks/{task_id}/comments", status_code=201)
+def create_comment(project_id: UUID, task_id: UUID, body: CommentInput):
+    with connect() as db:
+        task_or_404(db, project_id, task_id)
+        return db.execute(
+            "INSERT INTO comments(id, task_id, body) VALUES (%s, %s, %s) RETURNING *",
+            (uuid4(), task_id, body.body),
+        ).fetchone()
+
+
+@app.delete("/api/projects/{project_id}/tasks/{task_id}/comments/{comment_id}", status_code=204)
+def delete_comment(project_id: UUID, task_id: UUID, comment_id: UUID):
+    with connect() as db:
+        task_or_404(db, project_id, task_id)
+        row = db.execute(
+            "DELETE FROM comments WHERE task_id=%s AND id=%s RETURNING id", (task_id, comment_id)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(404, "コメントが見つかりません")
     return Response(status_code=204)
