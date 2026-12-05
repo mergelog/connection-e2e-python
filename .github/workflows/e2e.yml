@@ -2,15 +2,15 @@ name: Connection E2E
 on:
   pull_request:
     branches: [main]
-    types: [closed]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       ui_ref:
-        description: UI commit SHA (empty uses pinned UI commit)
+        description: UI branch, tag or SHA (empty uses latest main)
         type: string
         default: ''
       api_ref:
-        description: API commit SHA (empty uses selected workflow commit)
+        description: API branch, tag or SHA (empty uses selected workflow commit)
         type: string
         default: ''
       mode:
@@ -26,12 +26,11 @@ permissions:
   contents: read
 jobs:
   e2e:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
-    uses: mergelog/connection-e2e-test/.github/workflows/e2e.yml@f74a880cf12319f210d15f986861a03dae9d54e2
+    uses: mergelog/connection-e2e-test/.github/workflows/e2e.yml@main
     with:
-      ui_ref: ${{ inputs.ui_ref || '2c56075f4a9264e31a759c908976ef505c4153e3' }}
-      api_ref: ${{ inputs.api_ref || github.event.pull_request.merge_commit_sha || github.sha }}
-      e2e_ref: f74a880cf12319f210d15f986861a03dae9d54e2
+      ui_ref: ${{ inputs.ui_ref || 'main' }}
+      api_ref: ${{ inputs.api_ref || github.sha }}
+      e2e_ref: main
       mode: ${{ inputs.mode || 'parallel' }}
       test: ${{ inputs.test || '' }}
     secrets:

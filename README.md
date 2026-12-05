@@ -46,4 +46,6 @@ python scripts/run.py --skip-install --mode serial
 python scripts/run.py --skip-install --mode individual --test tests/test_e2e.py::test_create_task
 ```
 
-GitHub ActionsはPRの `main` へのマージ時と手動実行で共通E2Eワークフローを呼びます。APIは今回のマージSHA、UI・E2Eは `.github/workflows/e2e.yml` に指定した基準SHAで実行します。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
+GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レビュー準備完了時と手動実行で共通E2Eワークフローを呼びます。PRでは、APIは変更をマージ先へ仮に取り込んだコミット（`github.sha`）、UI・E2Eは取得時点の最新 `main` で実行します。共通ワークフローも `@main` を使い、固定SHAの更新は不要です。
+
+手動実行で `api_ref` が空欄なら選択ブランチの実行SHA、`ui_ref` が空欄なら最新 `main` を使います。ブランチ名・タグ・コミットSHAも指定できます。結果はPRのChecksで確認でき、失敗時は修正をpushすると再実行されます。成功をマージの必須条件にするには、GitHub側のブランチ保護またはRulesetでE2Eのチェックを必須に設定してください。手動実行の詳細と非公開リポジトリの認証設定はUIリポジトリのREADMEを参照してください。
