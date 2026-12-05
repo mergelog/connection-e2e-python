@@ -69,3 +69,19 @@ GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レ�
 改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
 
 実行基盤の調査・失敗ケース再実行・期限・成果物の指定は、[E2E運用手順](https://github.com/mergelog/connection-e2e-test/blob/main/README.md)を参照してください。
+
+## 運用パターン用API
+
+`/api/projects/{project_id}` 配下に次を追加しています。
+
+| メソッド | パス | 動作 |
+| --- | --- | --- |
+| GET / PUT | `/notes` | 共有メモの取得 / version一致時のみ保存、競合409 |
+| POST | `/batch-status` | idsのタスクを一括変更、対象不整合時は全件取り消し |
+| POST | `/import-csv` | content文字列のCSVを1〜100件一括取込 |
+| GET | `/export-csv` | プロジェクトのタスクをCSVダウンロード |
+| POST | `/external-import` | sourceのカタログを外部HTTPから取得し一括取込 |
+
+外部連携は `EXTERNAL_API_URL` を信頼する固定サービスURLに設定します。`GET /catalog?source=...`、`X-Project-ID`ヘッダーを使用し、JSON配列（id, titleおよび任意のタスク項目）を受け取ります。HTTP待機は5秒、最大100KB/100件です。同じsourceはプロジェクト単位で重複登録しません。外部待機中はDBトランザクションを保持せず、保存時だけ直列化します。未設定時は503です。E2EではrunnerがローカルmockのURLを設定します。
+
+`project_notes` と `external_imports` は起動時に追加され、プロジェクト削除で連鎖削除されます。

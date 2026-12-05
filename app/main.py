@@ -210,3 +210,7 @@ def delete_comment(project_id: UUID, task_id: UUID, comment_id: UUID):
         if row is None:
             raise HTTPException(404, "コメントが見つかりません")
     return Response(status_code=204)
+
+
+from .operations import router as operations_router
+app.include_router(operations_router)
