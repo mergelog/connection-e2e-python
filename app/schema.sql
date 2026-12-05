@@ -22,3 +22,13 @@ CREATE TABLE IF NOT EXISTS comments (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS comments_task_id_idx ON comments(task_id);
+CREATE TABLE IF NOT EXISTS project_notes (
+    project_id UUID PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+    body VARCHAR(2000) NOT NULL DEFAULT '',
+    version INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS external_imports (
+    project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    source VARCHAR(120) NOT NULL,
+    PRIMARY KEY(project_id, source)
+);

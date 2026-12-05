@@ -1,19 +1,13 @@
 """Project/task API. DATABASE_URL must point to a disposable PostgreSQL DB for E2E."""
-import os
 from contextlib import asynccontextmanager
-from datetime import date
 from pathlib import Path
 from typing import Literal
 from uuid import UUID, uuid4
 
-import psycopg
 from fastapi import FastAPI, HTTPException, Query, Response
-from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
-
-
-def connect():
-    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
+from .domain import TaskInput, connect, project_or_404
+from .operations import router as operations_router
 
 
 @asynccontextmanager
@@ -32,25 +26,9 @@ class ProjectInput(BaseModel):
     description: str = Field(default="", max_length=1000)
 
 
-class TaskInput(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-    title: str = Field(min_length=1, max_length=150)
-    description: str = Field(default="", max_length=2000)
-    status: Literal["todo", "doing", "done"] = "todo"
-    priority: Literal["low", "medium", "high"] = "medium"
-    due_date: date | None = None
-
-
 class CommentInput(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     body: str = Field(min_length=1, max_length=1000)
-
-
-def project_or_404(db, project_id: UUID):
-    project = db.execute("SELECT * FROM projects WHERE id = %s", (project_id,)).fetchone()
-    if project is None:
-        raise HTTPException(404, "プロジェクトが見つかりません")
-    return project
 
 
 def task_or_404(db, project_id: UUID, task_id: UUID):
@@ -210,3 +188,6 @@ def delete_comment(project_id: UUID, task_id: UUID, comment_id: UUID):
         if row is None:
             raise HTTPException(404, "コメントが見つかりません")
     return Response(status_code=204)
+
+
+app.include_router(operations_router)
