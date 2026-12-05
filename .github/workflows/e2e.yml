@@ -18,12 +18,19 @@ on:
         type: choice
         options: [parallel, serial, individual]
         default: parallel
+      workers:
+        description: Parallel workers (used in parallel mode)
+        type: number
+        default: 4
       test:
         description: Individual test node ID, e.g. tests/test_e2e.py::test_create_task
         type: string
         default: ''
 permissions:
   contents: read
+concurrency:
+  group: connection-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   e2e:
     uses: mergelog/connection-e2e-test/.github/workflows/e2e.yml@main
@@ -32,6 +39,7 @@ jobs:
       api_ref: ${{ inputs.api_ref || github.sha }}
       e2e_ref: main
       mode: ${{ inputs.mode || 'parallel' }}
+      workers: ${{ inputs.workers || 4 }}
       test: ${{ inputs.test || '' }}
     secrets:
       REPOS_READ_TOKEN: ${{ secrets.REPOS_READ_TOKEN }}
