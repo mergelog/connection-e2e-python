@@ -1,17 +1,17 @@
 """Project operations: atomic imports/batches and optimistic notes."""
 import csv
+import asyncio
 import io
 import json
 import os
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, ValidationError
+import httpx
 
-from .main import TaskInput, connect, project_or_404
+from .domain import TaskInput, connect, project_or_404
+from .external import fetch_catalog
 
 router = APIRouter(prefix='/api/projects/{project_id}')
 
@@ -121,13 +121,8 @@ def external_import(project_id: UUID, body: SourceInput):
         raise HTTPException(503, '外部連携が設定されていません')
     with connect() as db:
         project_or_404(db, project_id)
-    request = Request(base.rstrip('/') + '/catalog?' + urlencode({'source': body.source}),
-                      headers={'X-Project-ID': str(project_id)})
     try:
-        with urlopen(request, timeout=5) as response:
-            raw = response.read(100001)
-        if len(raw) > 100000:
-            raise ValueError('response too large')
+        raw = asyncio.run(fetch_catalog(base, body.source, project_id))
         data = json.loads(raw)
         if not isinstance(data, list) or len(data) > 100:
             raise ValueError('invalid catalog')
@@ -138,9 +133,9 @@ def external_import(project_id: UUID, body: SourceInput):
                 raise ValueError('invalid remote id')
             remote_ids.add(item['id'])
             tasks.append(TaskInput(**{key: value for key, value in item.items() if key != 'id'}))
-    except HTTPError as error:
-        raise HTTPException(502, f'外部サービスエラー（{error.code}）。再試行できます。')
-    except (TimeoutError, URLError):
+    except httpx.HTTPStatusError as error:
+        raise HTTPException(502, f'外部サービスエラー（{error.response.status_code}）。再試行できます。')
+    except (TimeoutError, httpx.RequestError):
         raise HTTPException(504, '外部サービスが応答しません。再試行できます。')
     except (ValueError, TypeError, ValidationError):
         raise HTTPException(502, '外部サービスのデータ形式が不正です。')

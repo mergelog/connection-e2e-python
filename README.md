@@ -65,7 +65,7 @@ GitHub Actionsは `main` 向けPRの作成・追加push・再オープン・レ�
 
 ## E2Eの並列実行と時間短縮
 
-ローカル・GitHub Actionsとも全50ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
+ローカル・GitHub Actionsとも全150ケースを既定4並列で実行します。手動実行のworkers入力で並列数を変更できます。同じPRへの追加pushでは、以前のE2Eをキャンセルします。
 改善内容と準備・後片付けを含む計測結果は [E2E全体時間の改善](https://github.com/mergelog/connection-e2e-test/blob/main/docs/e2e-performance.md) を参照してください。`artifacts/timings.json` とActionsの実行サマリーに段階別の時間を記録します。
 
 実行基盤の調査・失敗ケース再実行・期限・成果物の指定は、[E2E運用手順](https://github.com/mergelog/connection-e2e-test/blob/main/README.md)を参照してください。
